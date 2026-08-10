@@ -3,373 +3,292 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pokémon Fusion Generator</title>
+  <title>Custom Sprite Fusion Generator</title>
   <style>
     :root {
-      --bg-color: #1a1a24;
-      --card-bg: #262636;
-      --accent: #ff4757;
-      --text: #ffffff;
-      --subtext: #a0a0b0;
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      --bg-color: #1e1e24;
+      --card-bg: #2b2d42;
+      --accent: #ef233c;
+      --text: #edf2f4;
     }
 
     body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
       background-color: var(--bg-color);
       color: var(--text);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
+      margin: 0;
       padding: 20px;
-    }
-
-    .container {
-      background-color: var(--card-bg);
-      border-radius: 16px;
-      padding: 24px;
-      width: 100%;
-      max-width: 480px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
     }
 
     h1 {
-      text-align: center;
-      font-size: 1.5rem;
       margin-bottom: 20px;
       color: var(--accent);
-      text-transform: uppercase;
-      letter-spacing: 1px;
     }
 
-    .selectors {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 20px;
-    }
-
-    .select-group {
+    .container {
       display: flex;
-      flex-direction: column;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 20px;
+      max-width: 900px;
+      width: 100%;
+      justify-content: center;
     }
 
-    label {
-      font-size: 0.85rem;
-      color: var(--subtext);
-    }
-
-    select {
-      background-color: var(--bg-color);
-      color: var(--text);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      padding: 10px;
-      border-radius: 8px;
-      outline: none;
-      font-size: 0.95rem;
+    .card {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+      flex: 1 1 300px;
     }
 
     .canvas-container {
-      position: relative;
-      width: 100%;
-      height: 240px;
-      background: radial-gradient(circle, #3d3d5c 0%, #1a1a24 100%);
-      border-radius: 12px;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
       align-items: center;
-      margin-bottom: 20px;
-      overflow: hidden;
-      border: 2px solid rgba(255, 255, 255, 0.05);
+      justify-content: center;
     }
 
     canvas {
+      border: 4px solid #8d99ae;
+      border-radius: 8px;
+      background-color: #222;
+      /* Keep crisp pixel-art rendering */
       image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      width: 288px;
+      height: 288px;
+      cursor: grab;
     }
 
-    .info-card {
-      background-color: var(--bg-color);
-      padding: 16px;
-      border-radius: 12px;
-      margin-bottom: 20px;
+    canvas:active {
+      cursor: grabbing;
     }
 
-    .fusion-name {
-      font-size: 1.4rem;
+    .control-group {
+      margin-bottom: 15px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 5px;
       font-weight: bold;
-      text-align: center;
-      margin-bottom: 8px;
+      font-size: 0.9em;
     }
 
-    .types {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      margin-bottom: 12px;
+    input[type="file"], input[type="range"], select {
+      width: 100%;
+      box-sizing: border-box;
     }
 
-    .type-badge {
-      padding: 4px 12px;
-      border-radius: 12px;
-      font-size: 0.75rem;
-      font-weight: bold;
-      text-transform: uppercase;
-    }
-
-    .stats {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .stat-row {
-      display: flex;
-      align-items: center;
-      font-size: 0.8rem;
-    }
-
-    .stat-label {
-      width: 60px;
-      color: var(--subtext);
-    }
-
-    .stat-bar-bg {
-      flex: 1;
-      height: 8px;
-      background-color: rgba(255, 255, 255, 0.1);
-      border-radius: 4px;
-      overflow: hidden;
-      margin: 0 8px;
-    }
-
-    .stat-bar-fill {
-      height: 100%;
+    .btn {
       background-color: var(--accent);
-      width: 0%;
-      transition: width 0.3s ease;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      width: 100%;
+      margin-top: 10px;
+      transition: background 0.2s;
     }
 
-    .stat-val {
-      width: 30px;
-      text-align: right;
+    .btn:hover {
+      background-color: #d90429;
     }
 
-    .controls {
+    .row {
       display: flex;
       gap: 10px;
-    }
-
-    button {
-      flex: 1;
-      padding: 12px;
-      border: none;
-      border-radius: 8px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: opacity 0.2s;
-    }
-
-    button:hover {
-      opacity: 0.9;
-    }
-
-    .btn-random {
-      background-color: var(--accent);
-      color: white;
-    }
-
-    .btn-swap {
-      background-color: rgba(255, 255, 255, 0.1);
-      color: white;
     }
   </style>
 </head>
 <body>
 
+  <h1>Custom Sprite Fusion Generator</h1>
+
   <div class="container">
-    <h1>Pokémon Fusion</h1>
-
-    <div class="selectors">
-      <div class="select-group">
-        <label for="headSelect">Head Pokémon</label>
-        <select id="headSelect"></select>
-      </div>
-      <div class="select-group">
-        <label for="bodySelect">Body Pokémon</label>
-        <select id="bodySelect"></select>
-      </div>
-    </div>
-
-    <div class="canvas-container">
-      <canvas id="fusionCanvas" width="160" height="160"></canvas>
-    </div>
-
-    <div class="info-card">
-      <div class="fusion-name" id="fusionName">---</div>
-      <div class="types" id="typeBadges"></div>
+    <!-- Controls Panel -->
+    <div class="card">
+      <h3>1. Upload Sprites</h3>
       
-      <div class="stats">
-        <div class="stat-row">
-          <span class="stat-label">HP</span>
-          <div class="stat-bar-bg"><div class="stat-bar-fill" id="hpBar"></div></div>
-          <span class="stat-val" id="hpVal">0</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">ATK</span>
-          <div class="stat-bar-bg"><div class="stat-bar-fill" id="atkBar"></div></div>
-          <span class="stat-val" id="atkVal">0</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">DEF</span>
-          <div class="stat-bar-bg"><div class="stat-bar-fill" id="defBar"></div></div>
-          <span class="stat-val" id="defVal">0</span>
-        </div>
-        <div class="stat-row">
-          <span class="stat-label">SPD</span>
-          <div class="stat-bar-bg"><div class="stat-bar-fill" id="spdBar"></div></div>
-          <span class="stat-val" id="spdVal">0</span>
-        </div>
+      <div class="control-group">
+        <label for="bodyInput">Body Sprite (Base):</label>
+        <input type="file" id="bodyInput" accept="image/*">
       </div>
+
+      <div class="control-group">
+        <label for="headInput">Head / Feature Sprite (Overlay):</label>
+        <input type="file" id="headInput" accept="image/*">
+      </div>
+
+      <h3>2. Adjust Fusion</h3>
+
+      <div class="control-group">
+        <label for="layerOrder">Layering Order:</label>
+        <select id="layerOrder">
+          <option value="headTop">Head over Body</option>
+          <option value="bodyTop">Body over Head</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="scale">Head Scale:</label>
+        <input type="range" id="scale" min="0.2" max="3" step="0.05" value="1">
+      </div>
+
+      <div class="control-group">
+        <label for="rotation">Head Rotation (°):</label>
+        <input type="range" id="rotation" min="-180" max="180" step="1" value="0">
+      </div>
+
+      <div class="control-group">
+        <label for="hueShift">Head Hue Shift (Color Match):</label>
+        <input type="range" id="hueShift" min="0" max="360" step="1" value="0">
+      </div>
+
+      <button id="resetBtn" class="btn" style="background-color: #8d99ae;">Reset Positions</button>
     </div>
 
-    <div class="controls">
-      <button class="btn-swap" id="swapBtn">Swap</button>
-      <button class="btn-random" id="randomBtn">Randomize</button>
+    <!-- Canvas Preview Panel -->
+    <div class="card canvas-container">
+      <h3>Canvas Preview</h3>
+      <canvas id="fusionCanvas" width="288" height="288"></canvas>
+      <p style="font-size: 0.8em; color: #8d99ae;">Click & drag on the canvas to reposition the overlay sprite.</p>
+      <button id="downloadBtn" class="btn">Download Fusion PNG</button>
     </div>
   </div>
 
   <script>
-    // Sample dataset spanning Gens 1-9
-    const POKEMON_DATA = [
-      { id: 25,  name: "Pikachu",    type: "Electric", prefix: "Pika",   suffix: "chu",    hp: 35,  atk: 55,  def: 40,  spd: 90,  color: "#F7D02C" },
-      { id: 6,   name: "Charizard",  type: "Fire",     prefix: "Chari",  suffix: "zard",   hp: 78,  atk: 84,  def: 78,  spd: 100, color: "#EE8130" },
-      { id: 94,  name: "Gengar",     type: "Ghost",    prefix: "Gen",    suffix: "gar",    hp: 60,  atk: 65,  def: 60,  spd: 110, color: "#735797" },
-      { id: 448, name: "Lucario",    type: "Fighting", prefix: "Luca",   suffix: "rio",    hp: 70,  atk: 110, def: 70,  spd: 90,  color: "#C22E28" },
-      { id: 658, name: "Greninja",   type: "Water",    prefix: "Gre",    suffix: "ninja",  hp: 72,  atk: 95,  def: 67,  spd: 122, color: "#6390F0" },
-      { id: 887, name: "Dragapult",  type: "Dragon",   prefix: "Draga",  suffix: "pult",   hp: 88,  atk: 120, def: 75,  spd: 142, color: "#6F35FC" },
-      { id: 959, name: "Tinkaton",   type: "Fairy",    prefix: "Tinka",  suffix: "ton",    hp: 85,  atk: 75,  def: 77,  spd: 94,  color: "#D685AD" },
-      { id: 1007,name: "Koraidon",   type: "Fighting", prefix: "Korai",  suffix: "don",    hp: 100, atk: 135, def: 115, spd: 135, color: "#C22E28" }
-    ];
-
-    const TYPE_COLORS = {
-      Electric: "#F7D02C", Fire: "#EE8130", Ghost: "#735797", 
-      Fighting: "#C22E28", Water: "#6390F0", Dragon: "#6F35FC", Fairy: "#D685AD"
-    };
-
-    // DOM Elements
-    const headSelect = document.getElementById('headSelect');
-    const bodySelect = document.getElementById('bodySelect');
     const canvas = document.getElementById('fusionCanvas');
     const ctx = canvas.getContext('2d');
-    const fusionNameEl = document.getElementById('fusionName');
-    const typeBadgesEl = document.getElementById('typeBadges');
 
-    // Populate dropdowns
-    function initDropdowns() {
-      POKEMON_DATA.forEach((p, idx) => {
-        const opt1 = new Option(p.name, idx);
-        const opt2 = new Option(p.name, idx);
-        headSelect.add(opt1);
-        bodySelect.add(opt2);
-      });
+    let bodyImg = null;
+    let headImg = null;
 
-      headSelect.value = 0; // Pikachu
-      bodySelect.value = 1; // Charizard
+    // Overlay transform state
+    let headPos = { x: canvas.width / 2, y: canvas.height / 2 };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    // DOM Elements
+    const bodyInput = document.getElementById('bodyInput');
+    const headInput = document.getElementById('headInput');
+    const scaleInput = document.getElementById('scale');
+    const rotationInput = document.getElementById('rotation');
+    const hueShiftInput = document.getElementById('hueShift');
+    const layerOrder = document.getElementById('layerOrder');
+    const resetBtn = document.getElementById('resetBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    // Turn off anti-aliasing for retro pixel art clarity
+    ctx.imageSmoothingEnabled = false;
+
+    function handleImageUpload(input, callback) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          callback(img);
+          render();
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
-    // Render Canvas & Stats
-    function updateFusion() {
-      const head = POKEMON_DATA[headSelect.value];
-      const body = POKEMON_DATA[bodySelect.value];
+    bodyInput.addEventListener('change', () => handleImageUpload(bodyInput, (img) => bodyImg = img));
+    headInput.addEventListener('change', () => handleImageUpload(headInput, (img) => {
+      headImg = img;
+      headPos = { x: canvas.width / 2, y: canvas.height / 2 };
+    }));
 
-      // 1. Calculate Name
-      const name = head.prefix + body.suffix;
-      fusionNameEl.textContent = name;
+    [scaleInput, rotationInput, hueShiftInput, layerOrder].forEach(ctrl => {
+      ctrl.addEventListener('input', render);
+    });
 
-      // 2. Render Type Badges
-      typeBadgesEl.innerHTML = `
-        <span class="type-badge" style="background:${TYPE_COLORS[head.type]}">${head.type}</span>
-        ${head.type !== body.type ? `<span class="type-badge" style="background:${TYPE_COLORS[body.type]}">${body.type}</span>` : ''}
-      `;
+    resetBtn.addEventListener('click', () => {
+      headPos = { x: canvas.width / 2, y: canvas.height / 2 };
+      scaleInput.value = 1;
+      rotationInput.value = 0;
+      hueShiftInput.value = 0;
+      render();
+    });
 
-      // 3. Render Stats (Averaged)
-      updateStat('hp', Math.round((head.hp + body.hp) / 2));
-      updateStat('atk', Math.round((head.atk + body.atk) / 2));
-      updateStat('def', Math.round((head.def + body.def) / 2));
-      updateStat('spd', Math.round((head.spd + body.spd) / 2));
+    // Drag-to-move overlay sprite
+    canvas.addEventListener('mousedown', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      const mouseX = (e.clientX - rect.left) * scaleX;
+      const mouseY = (e.clientY - rect.top) * scaleY;
 
-      // 4. Draw Canvas Fusion Sprite (Procedural Visual)
-      drawSprite(head, body);
+      isDragging = true;
+      dragStart = { x: mouseX - headPos.x, y: mouseY - headPos.y };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const rect = canvas.getBoundingClientRect();
+      const scaleX = canvas.width / rect.width;
+      const scaleY = canvas.height / rect.height;
+      
+      headPos.x = ((e.clientX - rect.left) * scaleX) - dragStart.x;
+      headPos.y = ((e.clientY - rect.top) * scaleY) - dragStart.y;
+      render();
+    });
+
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    function drawBody() {
+      if (!bodyImg) return;
+      ctx.drawImage(bodyImg, 0, 0, canvas.width, canvas.height);
     }
 
-    function updateStat(stat, val) {
-      document.getElementById(`${stat}Val`).textContent = val;
-      const maxStat = 150;
-      const pct = Math.min(100, (val / maxStat) * 100);
-      document.getElementById(`${stat}Bar`).style.width = `${pct}%`;
+    function drawHead() {
+      if (!headImg) return;
+
+      const scale = parseFloat(scaleInput.value);
+      const angle = (parseFloat(rotationInput.value) * Math.PI) / 180;
+      const hue = parseInt(hueShiftInput.value);
+
+      ctx.save();
+      ctx.translate(headPos.x, headPos.y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      if (hue > 0) {
+        ctx.filter = `hue-rotate(${hue}deg)`;
+      }
+
+      ctx.drawImage(headImg, -headImg.width / 2, -headImg.height / 2);
+      ctx.restore();
     }
 
-    function drawSprite(head, body) {
+    function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Draw Body Base (Primary Circle)
-      ctx.fillStyle = body.color;
-      ctx.beginPath();
-      ctx.arc(80, 100, 45, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#000000';
-      ctx.stroke();
-
-      // Draw Head (Secondary Circle overlaid)
-      ctx.fillStyle = head.color;
-      ctx.beginPath();
-      ctx.arc(80, 55, 30, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Draw Eyes
-      ctx.fillStyle = '#FFFFFF';
-      ctx.beginPath();
-      ctx.arc(70, 50, 6, 0, Math.PI * 2);
-      ctx.arc(90, 50, 6, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#000000';
-      ctx.beginPath();
-      ctx.arc(70, 50, 3, 0, Math.PI * 2);
-      ctx.arc(90, 50, 3, 0, Math.PI * 2);
-      ctx.fill();
+      if (layerOrder.value === 'headTop') {
+        drawBody();
+        drawHead();
+      } else {
+        drawHead();
+        drawBody();
+      }
     }
 
-    // Event Listeners
-    headSelect.addEventListener('change', updateFusion);
-    bodySelect.addEventListener('change', updateFusion);
-
-    document.getElementById('swapBtn').addEventListener('click', () => {
-      const temp = headSelect.value;
-      headSelect.value = bodySelect.value;
-      bodySelect.value = temp;
-      updateFusion();
+    downloadBtn.addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'custom-fusion.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
     });
-
-    document.getElementById('randomBtn').addEventListener('click', () => {
-      headSelect.value = Math.floor(Math.random() * POKEMON_DATA.length);
-      bodySelect.value = Math.floor(Math.random() * POKEMON_DATA.length);
-      updateFusion();
-    });
-
-    // Initialize on load
-    initDropdowns();
-    updateFusion();
   </script>
 </body>
 </html>
