@@ -3,19 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Auto-Fusion Sprite Generator</title>
+  <title>Pokémon Sprite Fusion Tool</title>
   <style>
     :root {
-      --bg-color: #1e1e24;
-      --card-bg: #2b2d42;
-      --accent: #ef233c;
-      --text: #edf2f4;
+      --bg-color: #1a1a24;
+      --card-bg: #262636;
+      --accent-color: #ff5350;
+      --text-color: #f0f0f5;
     }
 
     body {
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background-color: var(--bg-color);
-      color: var(--text);
+      color: var(--text-color);
       margin: 0;
       padding: 20px;
       display: flex;
@@ -23,272 +23,276 @@
       align-items: center;
     }
 
-    h1 { color: var(--accent); margin-bottom: 20px; }
+    h1 {
+      color: var(--accent-color);
+      margin-bottom: 8px;
+    }
 
     .container {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 20px;
-      max-width: 950px;
       width: 100%;
-      justify-content: center;
+      max-width: 800px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 15px;
     }
 
     .card {
       background: var(--card-bg);
       border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      flex: 1 1 320px;
-    }
-
-    .canvas-container {
+      padding: 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
     }
 
-    canvas {
-      border: 4px solid #8d99ae;
+    .preview-box {
+      width: 128px;
+      height: 128px;
+      border: 2px dashed #444;
       border-radius: 8px;
-      background-color: #222;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 10px;
+      background: #12121a;
       image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      width: 288px;
-      height: 288px;
-      cursor: crosshair;
     }
 
-    .control-group { margin-bottom: 15px; }
-
-    label {
-      display: block;
-      margin-bottom: 5px;
-      font-weight: bold;
-      font-size: 0.9em;
+    input[type="file"] {
+      display: none;
     }
 
-    input[type="file"], input[type="range"] {
-      width: 100%;
-      box-sizing: border-box;
-    }
-
-    .btn {
-      background-color: var(--accent);
+    .upload-btn, .btn {
+      background: var(--accent-color);
       color: white;
       border: none;
-      padding: 10px 20px;
+      padding: 10px 18px;
       border-radius: 6px;
       cursor: pointer;
       font-weight: bold;
-      width: 100%;
       margin-top: 10px;
-      transition: background 0.2s;
+      transition: opacity 0.2s;
     }
 
-    .btn:hover { background-color: #d90429; }
+    .upload-btn:hover, .btn:hover {
+      opacity: 0.9;
+    }
+
+    .controls {
+      background: var(--card-bg);
+      padding: 20px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    label {
+      font-size: 0.9rem;
+      color: #aaa;
+    }
+
+    canvas {
+      image-rendering: pixelated;
+      width: 192px;
+      height: 192px;
+    }
   </style>
 </head>
 <body>
 
-  <h1>Auto-Color & Feature Fusion Generator</h1>
-
   <div class="container">
-    <!-- Controls Panel -->
-    <div class="card">
-      <h3>1. Upload Base Sprites</h3>
-      
-      <div class="control-group">
-        <label for="spriteA">Sprite A (Color & Feature Source):</label>
-        <input type="file" id="spriteA" accept="image/*">
+    <h1 style="text-align: center;">Pokémon Sprite Fusion Tool</h1>
+    <p style="text-align: center; color: #888; margin-top: 0;">Upload two transparent PNG sprites to automatically combine colors and head/body features.</p>
+
+    <div class="grid">
+      <!-- Base Sprite -->
+      <div class="card">
+        <h3>Body Sprite (Base)</h3>
+        <div class="preview-box" id="boxA">No Image</div>
+        <button class="upload-btn" onclick="document.getElementById('fileA').click()">Upload Sprite A</button>
+        <input type="file" id="fileA" accept="image/png">
       </div>
 
-      <div class="control-group">
-        <label for="spriteB">Sprite B (Base Body):</label>
-        <input type="file" id="spriteB" accept="image/*">
+      <!-- Feature Sprite -->
+      <div class="card">
+        <h3>Head/Color Sprite</h3>
+        <div class="preview-box" id="boxB">No Image</div>
+        <button class="upload-btn" onclick="document.getElementById('fileB').click()">Upload Sprite B</button>
+        <input type="file" id="fileB" accept="image/png">
       </div>
 
-      <h3>2. Feature Auto-Crop Bounds</h3>
-      <p style="font-size: 0.8em; color: #8d99ae;">Adjust where to pull Sprite A's feature (e.g., top 40% for head):</p>
-
-      <div class="control-group">
-        <label for="cropHeight">Feature Height Range (%):</label>
-        <input type="range" id="cropHeight" min="10" max="100" value="40">
+      <!-- Result Sprite -->
+      <div class="card">
+        <h3>Fused Result</h3>
+        <div class="preview-box">
+          <canvas id="fusionCanvas" width="96" height="96"></canvas>
+        </div>
+        <button class="btn" id="downloadBtn" style="display:none;" onclick="downloadSprite()">Download Fusion</button>
       </div>
-
-      <div class="control-group">
-        <label for="colorMatch">Apply Sprite A's Palette to Body B:</label>
-        <input type="checkbox" id="colorMatch" checked style="width: auto;">
-      </div>
-
-      <div class="control-group">
-        <label for="scale">Feature Scale:</label>
-        <input type="range" id="scale" min="0.5" max="2" step="0.05" value="1">
-      </div>
-
-      <button id="resetBtn" class="btn" style="background-color: #8d99ae;">Reset Positions</button>
     </div>
 
-    <!-- Canvas Preview Panel -->
-    <div class="card canvas-container">
-      <h3>Canvas Preview</h3>
-      <canvas id="fusionCanvas" width="288" height="288"></canvas>
-      <p style="font-size: 0.8em; color: #8d99ae;">Click & drag on canvas to position the extracted feature.</p>
-      <button id="downloadBtn" class="btn">Download Fusion PNG</button>
+    <!-- Fusion Controls -->
+    <div class="controls">
+      <div class="control-group">
+        <label for="blendMode">Fusion Method</label>
+        <select id="blendMode" class="btn" style="background:#333; color:#fff;" onchange="fuseSprites()">
+          <option value="recolor">Palette Swap (Apply B's Colors to A)</option>
+          <option value="overlay">Feature Overlay (Head B + Body A)</option>
+          <option value="hybrid">Hybrid (Recolor + Feature Splice)</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label for="headHeight">Feature Cutoff Line (For Head Overlay)</label>
+        <input type="range" id="headHeight" min="10" max="90" value="45" oninput="fuseSprites()">
+      </div>
     </div>
   </div>
 
   <script>
-    const canvas = document.getElementById('fusionCanvas');
-    const ctx = canvas.getContext('2d');
-
     let imgA = null;
     let imgB = null;
 
-    let featurePos = { x: canvas.width / 2, y: canvas.height / 3 };
-    let isDragging = false;
-    let dragStart = { x: 0, y: 0 };
+    const canvas = document.getElementById('fusionCanvas');
+    const ctx = canvas.getContext('2d');
 
-    const spriteAInput = document.getElementById('spriteA');
-    const spriteBInput = document.getElementById('spriteB');
-    const cropHeightInput = document.getElementById('cropHeight');
-    const colorMatchInput = document.getElementById('colorMatch');
-    const scaleInput = document.getElementById('scale');
-    const resetBtn = document.getElementById('resetBtn');
-    const downloadBtn = document.getElementById('downloadBtn');
+    // Handle File Uploads
+    function setupUpload(fileInputId, boxId, callback) {
+      document.getElementById(fileInputId).addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
 
-    ctx.imageSmoothingEnabled = false;
-
-    function handleUpload(input, callback) {
-      const file = input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
         const img = new Image();
-        img.onload = () => { callback(img); render(); };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+          const box = document.getElementById(boxId);
+          box.innerHTML = '';
+          const previewCanvas = document.createElement('canvas');
+          previewCanvas.width = img.width;
+          previewCanvas.height = img.height;
+          previewCanvas.style.width = '100%';
+          previewCanvas.style.height = '100%';
+          const pCtx = previewCanvas.getContext('2d');
+          pCtx.drawImage(img, 0, 0);
+          box.appendChild(previewCanvas);
+
+          callback(img);
+          fuseSprites();
+        };
+        img.src = URL.createObjectURL(file);
+      });
     }
 
-    spriteAInput.addEventListener('change', () => handleUpload(spriteAInput, img => imgA = img));
-    spriteBInput.addEventListener('change', () => handleUpload(spriteBInput, img => imgB = img));
+    setupUpload('fileA', 'boxA', (img) => imgA = img);
+    setupUpload('fileB', 'boxB', (img) => imgB = img);
 
-    [cropHeightInput, colorMatchInput, scaleInput].forEach(ctrl => ctrl.addEventListener('input', render));
-
-    resetBtn.addEventListener('click', () => {
-      featurePos = { x: canvas.width / 2, y: canvas.height / 3 };
-      scaleInput.value = 1;
-      cropHeightInput.value = 40;
-      render();
-    });
-
-    // Mouse drag handlers
-    canvas.addEventListener('mousedown', (e) => {
-      const rect = canvas.getBoundingClientRect();
-      const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
-      const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
-      isDragging = true;
-      dragStart = { x: mouseX - featurePos.x, y: mouseY - featurePos.y };
-    });
-
-    window.addEventListener('mousemove', (e) => {
-      if (!isDragging) return;
-      const rect = canvas.getBoundingClientRect();
-      featurePos.x = ((e.clientX - rect.left) * (canvas.width / rect.width)) - dragStart.x;
-      featurePos.y = ((e.clientY - rect.top) * (canvas.height / rect.height)) - dragStart.y;
-      render();
-    });
-
-    window.addEventListener('mouseup', () => isDragging = false);
-
-    // Extract palette from Image A
-    function getPalette(img) {
-      const offscreen = document.createElement('canvas');
-      offscreen.width = img.width;
-      offscreen.height = img.height;
-      const oCtx = offscreen.getContext('2d');
-      oCtx.drawImage(img, 0, 0);
-      const data = oCtx.getImageData(0, 0, img.width, img.height).data;
-      
-      let colors = [];
-      for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] > 50) { // Exclude transparent pixels
-          colors.push([data[i], data[i+1], data[i+2]]);
-        }
-      }
-      return colors;
-    }
-
-    // Recolor Image B using Image A's luminance/palette mapping
-    function getRecoloredBody(bodyImg, paletteA) {
-      const offscreen = document.createElement('canvas');
-      offscreen.width = canvas.width;
-      offscreen.height = canvas.height;
-      const oCtx = offscreen.getContext('2d');
-      oCtx.imageSmoothingEnabled = false;
-      oCtx.drawImage(bodyImg, 0, 0, canvas.width, canvas.height);
-
-      if (!paletteA.length || !colorMatchInput.checked) return offscreen;
-
-      // Sort source palette by brightness
-      paletteA.sort((a, b) => (a[0]*0.299 + a[1]*0.587 + a[2]*0.114) - (b[0]*0.299 + b[1]*0.587 + b[2]*0.114));
-
-      const imgData = oCtx.getImageData(0, 0, canvas.width, canvas.height);
+    // Extract palette sorted by pixel frequency
+    function getPalette(imgData) {
+      const counts = {};
       const data = imgData.data;
 
       for (let i = 0; i < data.length; i += 4) {
-        if (data[i + 3] > 50) {
-          // Map brightness to Palette A
-          const brightness = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114) / 255;
-          const targetIndex = Math.floor(brightness * (paletteA.length - 1));
-          const targetColor = paletteA[targetIndex];
-
-          data[i]     = targetColor[0];
-          data[i + 1] = targetColor[1];
-          data[i + 2] = targetColor[2];
-        }
+        if (data[i + 3] < 128) continue; // Skip transparent
+        const key = `${data[i]},${data[i+1]},${data[i+2]}`;
+        counts[key] = (counts[key] || 0) + 1;
       }
 
-      oCtx.putImageData(imgData, 0, 0);
-      return offscreen;
+      return Object.keys(counts)
+        .sort((a, b) => counts[b] - counts[a])
+        .map(rgb => rgb.split(',').map(Number));
     }
 
-    function render() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Core Fusion Algorithm
+    function fuseSprites() {
+      if (!imgA) return;
 
-      if (imgB) {
-        const paletteA = imgA ? getPalette(imgA) : [];
-        const recoloredBody = getRecoloredBody(imgB, paletteA);
-        ctx.drawImage(recoloredBody, 0, 0);
+      const width = imgA.width;
+      const height = imgA.height;
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(imgA, 0, 0);
+
+      const mode = document.getElementById('blendMode').value;
+      const imgDataA = ctx.getImageData(0, 0, width, height);
+
+      if (imgB && (mode === 'recolor' || mode === 'hybrid')) {
+        // Create offscreen canvas for B to read pixel data
+        const canvasB = document.createElement('canvas');
+        canvasB.width = width;
+        canvasB.height = height;
+        const ctxB = canvasB.getContext('2d');
+        ctxB.drawImage(imgB, 0, 0, width, height);
+        const imgDataB = ctxB.getImageData(0, 0, width, height);
+
+        const paletteA = getPalette(imgDataA);
+        const paletteB = getPalette(imgDataB);
+
+        // Map palette colors from A to closest index in B
+        const dataA = imgDataA.data;
+        for (let i = 0; i < dataA.length; i += 4) {
+          if (dataA[i + 3] < 128) continue;
+
+          const r = dataA[i], g = dataA[i+1], b = dataA[i+2];
+          let bestIdx = 0;
+          let minDistance = Infinity;
+
+          // Find index in Palette A
+          paletteA.forEach((color, idx) => {
+            const dist = Math.hypot(r - color[0], g - color[1], b - color[2]);
+            if (dist < minDistance) {
+              minDistance = dist;
+              bestIdx = idx;
+            }
+          });
+
+          // Replace with Palette B color
+          const targetColor = paletteB[Math.min(bestIdx, paletteB.length - 1)] || paletteA[bestIdx];
+          dataA[i] = targetColor[0];
+          dataA[i+1] = targetColor[1];
+          dataA[i+2] = targetColor[2];
+        }
+
+        ctx.putImageData(imgDataA, 0, 0);
       }
 
-      if (imgA) {
-        // Auto-extract feature bounds based on slider percentage
-        const cropPercent = parseInt(cropHeightInput.value) / 100;
-        const srcHeight = imgA.height * cropPercent;
-        const scale = parseFloat(scaleInput.value);
-
-        const destWidth = canvas.width * scale;
-        const destHeight = canvas.height * cropPercent * scale;
+      // Feature Overlay Cutoff (Head B over Body A)
+      if (imgB && (mode === 'overlay' || mode === 'hybrid')) {
+        const cutoffPercentage = document.getElementById('headHeight').value / 100;
+        const cutoffY = Math.floor(height * cutoffPercentage);
 
         ctx.save();
-        ctx.drawImage(
-          imgA, 
-          0, 0, imgA.width, srcHeight, // Source crop
-          featurePos.x - (destWidth / 2), featurePos.y - (destHeight / 2), destWidth, destHeight // Destination placement
-        );
+        ctx.beginPath();
+        ctx.rect(0, 0, width, cutoffY);
+        ctx.clip();
+        ctx.drawImage(imgB, 0, 0, width, height);
         ctx.restore();
       }
+
+      document.getElementById('downloadBtn').style.display = 'inline-block';
     }
 
-    downloadBtn.addEventListener('click', () => {
+    function downloadSprite() {
       const link = document.createElement('a');
-      link.download = 'auto-fusion.png';
+      link.download = 'pokemon-fusion.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
-    });
+    }
   </script>
 </body>
 </html>
