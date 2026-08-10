@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Custom Sprite Fusion Generator</title>
+  <title>Auto-Fusion Sprite Generator</title>
   <style>
     :root {
       --bg-color: #1e1e24;
@@ -23,16 +23,13 @@
       align-items: center;
     }
 
-    h1 {
-      margin-bottom: 20px;
-      color: var(--accent);
-    }
+    h1 { color: var(--accent); margin-bottom: 20px; }
 
     .container {
       display: flex;
       flex-wrap: wrap;
       gap: 20px;
-      max-width: 900px;
+      max-width: 950px;
       width: 100%;
       justify-content: center;
     }
@@ -42,7 +39,7 @@
       border-radius: 12px;
       padding: 20px;
       box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-      flex: 1 1 300px;
+      flex: 1 1 320px;
     }
 
     .canvas-container {
@@ -56,21 +53,14 @@
       border: 4px solid #8d99ae;
       border-radius: 8px;
       background-color: #222;
-      /* Keep crisp pixel-art rendering */
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       width: 288px;
       height: 288px;
-      cursor: grab;
+      cursor: crosshair;
     }
 
-    canvas:active {
-      cursor: grabbing;
-    }
-
-    .control-group {
-      margin-bottom: 15px;
-    }
+    .control-group { margin-bottom: 15px; }
 
     label {
       display: block;
@@ -79,7 +69,7 @@
       font-size: 0.9em;
     }
 
-    input[type="file"], input[type="range"], select {
+    input[type="file"], input[type="range"] {
       width: 100%;
       box-sizing: border-box;
     }
@@ -97,58 +87,44 @@
       transition: background 0.2s;
     }
 
-    .btn:hover {
-      background-color: #d90429;
-    }
-
-    .row {
-      display: flex;
-      gap: 10px;
-    }
+    .btn:hover { background-color: #d90429; }
   </style>
 </head>
 <body>
 
-  <h1>Custom Sprite Fusion Generator</h1>
+  <h1>Auto-Color & Feature Fusion Generator</h1>
 
   <div class="container">
     <!-- Controls Panel -->
     <div class="card">
-      <h3>1. Upload Sprites</h3>
+      <h3>1. Upload Base Sprites</h3>
       
       <div class="control-group">
-        <label for="bodyInput">Body Sprite (Base):</label>
-        <input type="file" id="bodyInput" accept="image/*">
+        <label for="spriteA">Sprite A (Color & Feature Source):</label>
+        <input type="file" id="spriteA" accept="image/*">
       </div>
 
       <div class="control-group">
-        <label for="headInput">Head / Feature Sprite (Overlay):</label>
-        <input type="file" id="headInput" accept="image/*">
+        <label for="spriteB">Sprite B (Base Body):</label>
+        <input type="file" id="spriteB" accept="image/*">
       </div>
 
-      <h3>2. Adjust Fusion</h3>
+      <h3>2. Feature Auto-Crop Bounds</h3>
+      <p style="font-size: 0.8em; color: #8d99ae;">Adjust where to pull Sprite A's feature (e.g., top 40% for head):</p>
 
       <div class="control-group">
-        <label for="layerOrder">Layering Order:</label>
-        <select id="layerOrder">
-          <option value="headTop">Head over Body</option>
-          <option value="bodyTop">Body over Head</option>
-        </select>
-      </div>
-
-      <div class="control-group">
-        <label for="scale">Head Scale:</label>
-        <input type="range" id="scale" min="0.2" max="3" step="0.05" value="1">
+        <label for="cropHeight">Feature Height Range (%):</label>
+        <input type="range" id="cropHeight" min="10" max="100" value="40">
       </div>
 
       <div class="control-group">
-        <label for="rotation">Head Rotation (°):</label>
-        <input type="range" id="rotation" min="-180" max="180" step="1" value="0">
+        <label for="colorMatch">Apply Sprite A's Palette to Body B:</label>
+        <input type="checkbox" id="colorMatch" checked style="width: auto;">
       </div>
 
       <div class="control-group">
-        <label for="hueShift">Head Hue Shift (Color Match):</label>
-        <input type="range" id="hueShift" min="0" max="360" step="1" value="0">
+        <label for="scale">Feature Scale:</label>
+        <input type="range" id="scale" min="0.5" max="2" step="0.05" value="1">
       </div>
 
       <button id="resetBtn" class="btn" style="background-color: #8d99ae;">Reset Positions</button>
@@ -158,7 +134,7 @@
     <div class="card canvas-container">
       <h3>Canvas Preview</h3>
       <canvas id="fusionCanvas" width="288" height="288"></canvas>
-      <p style="font-size: 0.8em; color: #8d99ae;">Click & drag on the canvas to reposition the overlay sprite.</p>
+      <p style="font-size: 0.8em; color: #8d99ae;">Click & drag on canvas to position the extracted feature.</p>
       <button id="downloadBtn" class="btn">Download Fusion PNG</button>
     </div>
   </div>
@@ -167,125 +143,149 @@
     const canvas = document.getElementById('fusionCanvas');
     const ctx = canvas.getContext('2d');
 
-    let bodyImg = null;
-    let headImg = null;
+    let imgA = null;
+    let imgB = null;
 
-    // Overlay transform state
-    let headPos = { x: canvas.width / 2, y: canvas.height / 2 };
+    let featurePos = { x: canvas.width / 2, y: canvas.height / 3 };
     let isDragging = false;
     let dragStart = { x: 0, y: 0 };
 
-    // DOM Elements
-    const bodyInput = document.getElementById('bodyInput');
-    const headInput = document.getElementById('headInput');
+    const spriteAInput = document.getElementById('spriteA');
+    const spriteBInput = document.getElementById('spriteB');
+    const cropHeightInput = document.getElementById('cropHeight');
+    const colorMatchInput = document.getElementById('colorMatch');
     const scaleInput = document.getElementById('scale');
-    const rotationInput = document.getElementById('rotation');
-    const hueShiftInput = document.getElementById('hueShift');
-    const layerOrder = document.getElementById('layerOrder');
     const resetBtn = document.getElementById('resetBtn');
     const downloadBtn = document.getElementById('downloadBtn');
 
-    // Turn off anti-aliasing for retro pixel art clarity
     ctx.imageSmoothingEnabled = false;
 
-    function handleImageUpload(input, callback) {
+    function handleUpload(input, callback) {
       const file = input.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
-        img.onload = () => {
-          callback(img);
-          render();
-        };
+        img.onload = () => { callback(img); render(); };
         img.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    bodyInput.addEventListener('change', () => handleImageUpload(bodyInput, (img) => bodyImg = img));
-    headInput.addEventListener('change', () => handleImageUpload(headInput, (img) => {
-      headImg = img;
-      headPos = { x: canvas.width / 2, y: canvas.height / 2 };
-    }));
+    spriteAInput.addEventListener('change', () => handleUpload(spriteAInput, img => imgA = img));
+    spriteBInput.addEventListener('change', () => handleUpload(spriteBInput, img => imgB = img));
 
-    [scaleInput, rotationInput, hueShiftInput, layerOrder].forEach(ctrl => {
-      ctrl.addEventListener('input', render);
-    });
+    [cropHeightInput, colorMatchInput, scaleInput].forEach(ctrl => ctrl.addEventListener('input', render));
 
     resetBtn.addEventListener('click', () => {
-      headPos = { x: canvas.width / 2, y: canvas.height / 2 };
+      featurePos = { x: canvas.width / 2, y: canvas.height / 3 };
       scaleInput.value = 1;
-      rotationInput.value = 0;
-      hueShiftInput.value = 0;
+      cropHeightInput.value = 40;
       render();
     });
 
-    // Drag-to-move overlay sprite
+    // Mouse drag handlers
     canvas.addEventListener('mousedown', (e) => {
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      const mouseX = (e.clientX - rect.left) * scaleX;
-      const mouseY = (e.clientY - rect.top) * scaleY;
-
+      const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
       isDragging = true;
-      dragStart = { x: mouseX - headPos.x, y: mouseY - headPos.y };
+      dragStart = { x: mouseX - featurePos.x, y: mouseY - featurePos.y };
     });
 
     window.addEventListener('mousemove', (e) => {
       if (!isDragging) return;
       const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      
-      headPos.x = ((e.clientX - rect.left) * scaleX) - dragStart.x;
-      headPos.y = ((e.clientY - rect.top) * scaleY) - dragStart.y;
+      featurePos.x = ((e.clientX - rect.left) * (canvas.width / rect.width)) - dragStart.x;
+      featurePos.y = ((e.clientY - rect.top) * (canvas.height / rect.height)) - dragStart.y;
       render();
     });
 
     window.addEventListener('mouseup', () => isDragging = false);
 
-    function drawBody() {
-      if (!bodyImg) return;
-      ctx.drawImage(bodyImg, 0, 0, canvas.width, canvas.height);
+    // Extract palette from Image A
+    function getPalette(img) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = img.width;
+      offscreen.height = img.height;
+      const oCtx = offscreen.getContext('2d');
+      oCtx.drawImage(img, 0, 0);
+      const data = oCtx.getImageData(0, 0, img.width, img.height).data;
+      
+      let colors = [];
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 50) { // Exclude transparent pixels
+          colors.push([data[i], data[i+1], data[i+2]]);
+        }
+      }
+      return colors;
     }
 
-    function drawHead() {
-      if (!headImg) return;
+    // Recolor Image B using Image A's luminance/palette mapping
+    function getRecoloredBody(bodyImg, paletteA) {
+      const offscreen = document.createElement('canvas');
+      offscreen.width = canvas.width;
+      offscreen.height = canvas.height;
+      const oCtx = offscreen.getContext('2d');
+      oCtx.imageSmoothingEnabled = false;
+      oCtx.drawImage(bodyImg, 0, 0, canvas.width, canvas.height);
 
-      const scale = parseFloat(scaleInput.value);
-      const angle = (parseFloat(rotationInput.value) * Math.PI) / 180;
-      const hue = parseInt(hueShiftInput.value);
+      if (!paletteA.length || !colorMatchInput.checked) return offscreen;
 
-      ctx.save();
-      ctx.translate(headPos.x, headPos.y);
-      ctx.rotate(angle);
-      ctx.scale(scale, scale);
+      // Sort source palette by brightness
+      paletteA.sort((a, b) => (a[0]*0.299 + a[1]*0.587 + a[2]*0.114) - (b[0]*0.299 + b[1]*0.587 + b[2]*0.114));
 
-      if (hue > 0) {
-        ctx.filter = `hue-rotate(${hue}deg)`;
+      const imgData = oCtx.getImageData(0, 0, canvas.width, canvas.height);
+      const data = imgData.data;
+
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 50) {
+          // Map brightness to Palette A
+          const brightness = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114) / 255;
+          const targetIndex = Math.floor(brightness * (paletteA.length - 1));
+          const targetColor = paletteA[targetIndex];
+
+          data[i]     = targetColor[0];
+          data[i + 1] = targetColor[1];
+          data[i + 2] = targetColor[2];
+        }
       }
 
-      ctx.drawImage(headImg, -headImg.width / 2, -headImg.height / 2);
-      ctx.restore();
+      oCtx.putImageData(imgData, 0, 0);
+      return offscreen;
     }
 
     function render() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      if (layerOrder.value === 'headTop') {
-        drawBody();
-        drawHead();
-      } else {
-        drawHead();
-        drawBody();
+      if (imgB) {
+        const paletteA = imgA ? getPalette(imgA) : [];
+        const recoloredBody = getRecoloredBody(imgB, paletteA);
+        ctx.drawImage(recoloredBody, 0, 0);
+      }
+
+      if (imgA) {
+        // Auto-extract feature bounds based on slider percentage
+        const cropPercent = parseInt(cropHeightInput.value) / 100;
+        const srcHeight = imgA.height * cropPercent;
+        const scale = parseFloat(scaleInput.value);
+
+        const destWidth = canvas.width * scale;
+        const destHeight = canvas.height * cropPercent * scale;
+
+        ctx.save();
+        ctx.drawImage(
+          imgA, 
+          0, 0, imgA.width, srcHeight, // Source crop
+          featurePos.x - (destWidth / 2), featurePos.y - (destHeight / 2), destWidth, destHeight // Destination placement
+        );
+        ctx.restore();
       }
     }
 
     downloadBtn.addEventListener('click', () => {
       const link = document.createElement('a');
-      link.download = 'custom-fusion.png';
+      link.download = 'auto-fusion.png';
       link.href = canvas.toDataURL('image/png');
       link.click();
     });
